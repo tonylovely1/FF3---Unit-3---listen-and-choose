@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nghe và Chọn: Giới từ Vị trí (IN, ON, UNDER)</title>
+    <!-- Tải Tailwind CSS CDN và Font Inter -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Thiết lập font Inter mặc định và màu nền */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; 
+            min-height: 100vh;
+        }
+        /* Styling cho các thẻ lựa chọn */
+        .option-card {
+            min-height: 250px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border: 3px solid transparent;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+        .option-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .option-card.selected {
+            border-color: #3b82f6; /* Blue border when selected */
+            background-color: #eff6ff;
+            transform: scale(1.01);
+        }
+        .option-card.correct {
+            background-color: #d1fae5; /* Green for correct */
+            border-color: #10b981;
+        }
+        .option-card.incorrect {
+            background-color: #fee2e2; /* Red for incorrect */
+            border-color: #ef4444;
+        }
+        
+        /* --- STYLING CHO KHU VỰC MINH HỌA VỊ TRÍ --- */
+        .icon-scene {
+            width: 100%;
+            height: 150px; /* Chiều cao cố định cho scene */
+            position: relative; 
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        /* Base cho tất cả các icon (áp dụng cho absolute positioning) */
+        .item-icon {
+            font-size: 3rem; 
+            position: absolute; 
+            transition: all 0.3s ease-in-out;
+            line-height: 1;
+            box-sizing: border-box;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5); 
+        }
+
+        .item-icon.is-svg {
+            font-size: initial; 
+            text-shadow: none;
+        }
+
+        /* Định vị cho mối quan hệ "ON" (A trên B) */
+        .pos-on .item-a {
+            bottom: 60px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        .pos-on .item-b { 
+            font-size: 4rem; 
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+        /* Điều chỉnh cho trường hợp Item B là SVG (Table/Desk/Bed) */
+        .pos-on .item-a.on-svg-target {
+            bottom: 80px; 
+        }
+        .pos-on .item-b.is-svg { 
+            width: 90px; 
+            height: 90px;
+        }
+
+
+        /* Định vị cho mối quan hệ "UNDER" (A dưới B) */
+        .pos-under .item-a { 
+            font-size: 2.5rem; 
+            bottom: 0; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+        .pos-under .item-b { 
+            font-size: 4.5rem; 
+            bottom: 25px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10; 
+        }
+        .pos-under .item-a.under-svg-target { 
+            bottom: 10px; /* Dưới chân bàn/giường */
+        }
+        .pos-under .item-b.is-svg {
+             bottom: 5px;
+        }
+        
+        /* Định vị cho mối quan hệ "IN" (A trong B) */
+        .pos-in .item-a { 
+            font-size: 2.5rem; 
+            bottom: 20px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        .pos-in .item-b { 
+            font-size: 5rem; 
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 flex items-center justify-center">
+
+    <div id="game-container" class="w-full max-w-4xl bg-white shadow-2xl rounded-3xl p-4 md:p-8 border-t-8 border-pink-500">
+        
+        <!-- HEADER VÀ METRICS -->
+        <header class="mb-6">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-pink-600 text-center mb-2">
+                🎧 Trắc nghiệm Nghe: Giới từ Vị trí 🎧
+            </h1>
+            <p class="text-center text-gray-600">Nghe câu hỏi và câu trả lời. Sau đó chọn hình ảnh miêu tả câu đúng.</p>
+
+            <!-- METRICS BAR -->
+            <div class="flex justify-between items-center bg-pink-100 p-3 rounded-xl shadow-inner mt-4">
+                <div class="text-center">
+                    <span class="text-sm font-semibold uppercase text-pink-700 block">Tiến độ</span>
+                    <div class="text-xl font-bold text-red-500"><span id="word-counter">Câu 1/6</span></div>
+                </div>
+                <div class="text-center">
+                    <span class="text-sm font-semibold uppercase text-pink-700 block">Điểm số</span>
+                    <div class="text-xl font-bold text-green-600">🏆 <span id="score-display">0</span></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- KHU VỰC CÂU HỎI VÀ NÚT NGHE -->
+        <div id="question-area" class="mb-6 p-4 bg-purple-100 rounded-xl shadow-lg border-b-4 border-purple-400 text-center">
+            <p class="text-base text-gray-700 mb-2">Câu hỏi hiện tại:</p>
+            <h2 id="audio-script" class="text-2xl md:text-3xl font-extrabold text-purple-700 mb-4">...</h2>
+            
+            <!-- NÚT NGHE (Touch-friendly) -->
+            <button id="listen-btn"
+                    class="flex items-center mx-auto px-6 py-3 bg-pink-600 text-white font-bold rounded-full shadow-lg hover:bg-pink-700 transition duration-300 disabled:opacity-50 text-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.586-4.586a1 1 0 011.414 0l4.586 4.586z" />
+                </svg>
+                <span id="listen-text">Nghe Câu Hỏi</span>
+            </button>
+        </div>
+
+        <!-- KHU VỰC LỰA CHỌN -->
+        <div id="options-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <!-- Options will be rendered here -->
+        </div>
+        
+        <!-- PHẢN HỒI VÀ NÚT KIỂM TRA -->
+        <div class="flex flex-col sm:flex-row justify-center items-center space-y-3 sm:space-y-0 sm:space-x-4">
+            <button id="check-btn"
+                    class="w-full sm:w-auto px-8 py-3 bg-green-500 text-white font-bold rounded-full shadow-xl hover:bg-green-600 transition duration-300 disabled:opacity-50 text-lg">
+                ✅ Kiểm tra
+            </button>
+            <div id="feedback-display" class="text-center font-extrabold text-xl h-10 flex items-center justify-center">
+                <!-- Feedback will display here -->
+            </div>
+        </div>
+        
+        <!-- POPUP KẾT THÚC GAME -->
+        <div id="end-game-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-xs w-full transform transition-all duration-500 scale-100 border-t-8 border-green-500">
+                <h2 class="text-3xl font-extrabold text-green-600 mb-4">✨ Hoàn thành! ✨</h2>
+                <p class="text-lg text-gray-700 mb-4">Bạn đã hoàn thành bài trắc nghiệm!</p>
+                <p class="text-2xl font-bold text-red-700 mb-6">Điểm số cuối cùng: <span id="final-score"></span>/6</p>
+                <button onclick="location.reload()" class="w-full py-3 bg-pink-500 text-white font-bold rounded-xl shadow-lg hover:bg-pink-600 transition duration-300">
+                    Bắt đầu lại
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ASSET SVG CHO CÁC VẬT THỂ LỚN ---
+        
+        // TABLE SVG (Bàn gỗ)
+        const TABLE_SVG = `<svg viewBox="0 0 100 100" style="display:block; width:100%; height:100%;">
+            <rect x="10" y="30" width="80" height="10" fill="#A0522D" rx="3"/>
+            <rect x="15" y="40" width="8" height="50" fill="#8B4513" rx="2"/>
+            <rect x="77" y="40" width="8" height="50" fill="#8B4513" rx="2"/>
+        </svg>`;
+
+        // DESK SVG (Bàn làm việc có ngăn kéo - Màu tím)
+        const DESK_SVG = `<svg viewBox="0 0 100 100" style="display:block; width:100%; height:100%;">
+            <rect x="5" y="35" width="90" height="10" fill="#6B46C1" rx="2"/>
+            <rect x="5" y="45" width="40" height="50" fill="#805AD5" rx="2"/>
+            <rect x="85" y="45" width="10" height="50" fill="#805AD5" rx="2"/>
+        </svg>`;
+
+        // BED SVG (Giường - Màu xanh)
+        const BED_SVG = `<svg viewBox="0 0 100 100" style="display:block; width:100%; height:100%;">
+            <rect x="10" y="30" width="80" height="40" fill="#4299E1" rx="5"/>
+            <rect x="10" y="70" width="80" height="10" fill="#3182CE" rx="3"/>
+            <rect x="10" y="75" width="5" height="15" fill="#3182CE"/>
+            <rect x="85" y="75" width="5" height="15" fill="#3182CE"/>
+            <rect x="15" y="40" width="15" height="10" fill="#BEE3F8" rx="2"/>
+        </svg>`;
+        
+        // --- CẤU TRÚC DỮ LIỆU CÂU HỎI ---
+
+        const listeningQuizData = [
+          {
+            id: 1,
+            audioScript: "Where is the book?",
+            options: [
+                { text: "A. It's under the table.", visualCode: { itemA: "📚", prep: "under", itemB: TABLE_SVG } }, 
+                { text: "B. It's on the chair.", visualCode: { itemA: "📚", prep: "on", itemB: "🪑" } }, 
+                { text: "C. It's in the bag.", visualCode: { itemA: "📚", prep: "in", itemB: "🛍️" } }
+            ],
+            correctAnswer: "B. It's on the chair.",
+          },
+          {
+            id: 2,
+            audioScript: "Where's the teddy bear?",
+            options: [
+                { text: "A. It's under the bed.", visualCode: { itemA: "🧸", prep: "under", itemB: BED_SVG } }, 
+                { text: "B. It's on the desk.", visualCode: { itemA: "🧸", prep: "on", itemB: DESK_SVG } }, 
+                { text: "C. It's in the box.", visualCode: { itemA: "🧸", prep: "in", itemB: "📦" } }
+            ],
+            correctAnswer: "A. It's under the bed.",
+          },
+          {
+            id: 3,
+            audioScript: "Where is the car?",
+            options: [
+                { text: "A. It's in the box.", visualCode: { itemA: "🚗", prep: "in", itemB: "📦" } }, 
+                { text: "B. It's on the chair.", visualCode: { itemA: "🚗", prep: "on", itemB: "🪑" } }, 
+                { text: "C. It's under the table.", visualCode: { itemA: "🚗", prep: "under", itemB: TABLE_SVG } }
+            ],
+            correctAnswer: "A. It's in the box.",
+          },
+          {
+            id: 4,
+            audioScript: "Where's the pencil?",
+            options: [
+                { text: "A. It's under the desk.", visualCode: { itemA: "✏️", prep: "under", itemB: DESK_SVG } }, 
+                { text: "B. It's on the chair.", visualCode: { itemA: "✏️", prep: "on", itemB: "🪑" } }, 
+                { text: "C. It's in the bag.", visualCode: { itemA: "✏️", prep: "in", itemB: "🛍️" } }
+            ],
+            correctAnswer: "C. It's in the bag.",
+          },
+          {
+            id: 5,
+            audioScript: "Where is the kite?",
+            options: [
+                { text: "A. It's under the bed.", visualCode: { itemA: "🪁", prep: "under", itemB: BED_SVG } }, 
+                { text: "B. It's in the box.", visualCode: { itemA: "🪁", prep: "in", itemB: "📦" } }, 
+                { text: "C. It's on the desk.", visualCode: { itemA: "🪁", prep: "on", itemB: DESK_SVG } }
+            ],
+            correctAnswer: "C. It's on the desk.",
+          },
+          {
+            id: 6,
+            audioScript: "Where's the cat?",
+            options: [
+                { text: "A. It's on the table.", visualCode: { itemA: "🐈", prep: "on", itemB: TABLE_SVG } }, 
+                { text: "B. It's under the box.", visualCode: { itemA: "🐈", prep: "under", itemB: "📦" } }, 
+                { text: "C. It's in the bag.", visualCode: { itemA: "🐈", prep: "in", itemB: "🛍️" } }
+            ],
+            correctAnswer: "B. It's under the box.",
+          }
+        ];
+        
+        // --- GAME STATE VÀ DOM ELEMENTS ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedOption = null;
+        let isChecking = false;
+
+        const audioScriptEl = document.getElementById('audio-script');
+        const optionsContainer = document.getElementById('options-container');
+        const listenBtn = document.getElementById('listen-btn');
+        const listenText = document.getElementById('listen-text');
+        const checkBtn = document.getElementById('check-btn');
+        const feedbackDisplay = document.getElementById('feedback-display');
+        const wordCounter = document.getElementById('word-counter');
+        const scoreDisplay = document.getElementById('score-display');
+        const endGameModal = document.getElementById('end-game-modal');
+        const finalScoreDisplay = document.getElementById('final-score');
+        
+        // Global state for TTS sequencing
+        let ttsQueue = [];
+        let isSpeaking = false;
+
+
+        // --- TTS LOGIC (Đã sửa đổi để chỉ đọc câu hỏi và câu trả lời đúng) ---
+        
+        function processTtsQueue() {
+            if (ttsQueue.length === 0) {
+                // Hàng đợi rỗng, kết thúc quá trình đọc
+                isSpeaking = false;
+                listenBtn.disabled = false;
+                listenText.textContent = 'Nghe Câu Hỏi';
+                listenBtn.classList.remove('bg-gray-400');
+                listenBtn.classList.add('bg-pink-600');
+                return;
+            }
+            if (isSpeaking) return;
+
+            isSpeaking = true;
+            const currentUtterance = ttsQueue.shift();
+            const synth = window.speechSynthesis;
+
+            // Cập nhật trạng thái nút Nghe
+            listenBtn.disabled = true;
+            listenText.textContent = `...Đọc: ${currentUtterance.text.substring(0, 30)}...`;
+            listenBtn.classList.remove('bg-pink-600');
+            listenBtn.classList.add('bg-gray-400');
+
+            currentUtterance.onend = () => {
+                isSpeaking = false;
+                // Chờ 1 giây giữa câu hỏi và câu trả lời
+                setTimeout(processTtsQueue, currentUtterance.isQuestion ? 1000 : 500); 
+            };
+            currentUtterance.onerror = (event) => {
+                console.error('TTS Error:', event);
+                isSpeaking = false;
+                ttsQueue = []; // Xóa hàng đợi khi có lỗi
+                listenBtn.disabled = false;
+                listenText.textContent = 'Nghe Câu Hỏi';
+                listenBtn.classList.remove('bg-gray-400');
+                listenBtn.classList.add('bg-pink-600');
+                feedbackDisplay.textContent = 'Lỗi giọng đọc. / Voice error.';
+            };
+
+            synth.speak(currentUtterance);
+        }
+
+        function speakQuestionAndCorrectAnswer(question, correctAnswerText) {
+            if (!('speechSynthesis' in window)) {
+                feedbackDisplay.textContent = 'Trình duyệt không hỗ trợ giọng đọc offline! / Browser does not support offline voice!';
+                return;
+            }
+            
+            const synth = window.speechSynthesis;
+            synth.cancel(); // Ngừng bất kỳ giọng đọc nào đang diễn ra
+            ttsQueue = []; // Xóa hàng đợi cũ
+
+            // 1. Question
+            const qUtterance = new SpeechSynthesisUtterance(question);
+            qUtterance.lang = 'en-US'; 
+            qUtterance.rate = 0.9;
+            qUtterance.isQuestion = true; // Flag để biết đây là câu hỏi
+            ttsQueue.push(qUtterance);
+            
+            // 2. Correct Answer (Bỏ ký tự đáp án A/B/C)
+            const answerText = correctAnswerText.substring(3).trim();
+            const aUtterance = new SpeechSynthesisUtterance(answerText); 
+            aUtterance.lang = 'en-US';
+            aUtterance.rate = 0.9;
+            ttsQueue.push(aUtterance);
+
+            processTtsQueue();
+        }
+
+        // --- VISUAL RENDERING LOGIC ---
+
+        /** Helper để đặt nội dung, ưu tiên SVG nếu được phát hiện */
+        function setIconContent(element, content) {
+            element.classList.remove('is-svg'); 
+            element.innerHTML = '';
+            element.textContent = ''; 
+
+            if (typeof content === 'string' && content.trim().startsWith('<svg')) {
+                element.innerHTML = content;
+                element.classList.add('is-svg');
+            } else {
+                element.textContent = content;
+            }
+        }
+
+        /** Tạo và render scene icon cho một lựa chọn */
+        function renderOptionVisual(visualCode) {
+            const scene = document.createElement('div');
+            scene.className = 'icon-scene flex items-center justify-center border-b pb-2 border-gray-200';
+            scene.classList.add(`pos-${visualCode.prep}`);
+
+            const itemAEl = document.createElement('span');
+            itemAEl.className = 'item-icon item-a';
+            itemAEl.setAttribute('data-item', 'A');
+            setIconContent(itemAEl, visualCode.itemA);
+
+            const itemBEl = document.createElement('span');
+            itemBEl.className = 'item-icon item-b';
+            itemBEl.setAttribute('data-item', 'B');
+            setIconContent(itemBEl, visualCode.itemB); 
+
+            // Áp dụng các lớp CSS điều chỉnh vị trí cho Item A nếu Item B là SVG.
+            if (itemBEl.classList.contains('is-svg')) {
+                itemAEl.classList.add('on-svg-target', 'under-svg-target');
+            }
+
+            // Cần phải đặt itemB trước itemA để Item A có thể nằm "trên" Item B về mặt z-index
+            scene.appendChild(itemBEl);
+            scene.appendChild(itemAEl);
+            
+            return scene;
+        }
+
+
+        // --- GAME FLOW LOGIC ---
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= listeningQuizData.length) {
+                endGame();
+                return;
+            }
+
+            const question = listeningQuizData[currentQuestionIndex];
+            
+            // Reset UI
+            selectedOption = null;
+            isChecking = false;
+            feedbackDisplay.textContent = 'Chọn một đáp án để tiếp tục...';
+            feedbackDisplay.className = 'text-center font-extrabold text-xl h-10 flex items-center justify-center text-gray-500';
+            checkBtn.disabled = true;
+            optionsContainer.innerHTML = '';
+
+            // Update Header
+            wordCounter.textContent = `Câu ${currentQuestionIndex + 1}/${listeningQuizData.length}`;
+            audioScriptEl.textContent = question.audioScript;
+
+            // Render Options
+            question.options.forEach((option, index) => {
+                const card = document.createElement('div');
+                card.id = `option-${index}`;
+                card.className = 'option-card bg-white p-3 rounded-xl flex flex-col items-center justify-between border-2 border-gray-200 shadow-md';
+                card.setAttribute('data-answer', option.text);
+
+                // 1. Render Visual Scene
+                const visualScene = renderOptionVisual(option.visualCode);
+                card.appendChild(visualScene);
+
+                // 2. Render Text (Giữ lại A/B/C nhưng nội dung không phải đáp án để tránh nhầm lẫn)
+                const textEl = document.createElement('p');
+                textEl.className = 'text-center font-semibold text-lg text-gray-800 flex-grow pt-2';
+                // Chỉ hiển thị ký tự A/B/C
+                textEl.textContent = option.text.split('.')[0] + '.'; 
+                card.appendChild(textEl);
+                
+                // 3. Attach Click Handler
+                card.addEventListener('click', () => handleOptionClick(card));
+                optionsContainer.appendChild(card);
+            });
+            
+            // Read the question and the correct answer on load
+            speakQuestionAndCorrectAnswer(question.audioScript, question.correctAnswer);
+        }
+
+        function handleOptionClick(card) {
+            if (isChecking) return; 
+
+            // Clear previous selection
+            document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+
+            // Select current card
+            card.classList.add('selected');
+            selectedOption = card.getAttribute('data-answer');
+            checkBtn.disabled = false;
+            feedbackDisplay.textContent = 'Sẵn sàng kiểm tra!';
+            feedbackDisplay.className = 'text-center font-extrabold text-xl h-10 flex items-center justify-center text-blue-500';
+        }
+
+        function checkAnswer() {
+            if (!selectedOption || isChecking) return;
+
+            isChecking = true;
+            checkBtn.disabled = true;
+
+            const currentQuestion = listeningQuizData[currentQuestionIndex];
+            // Kiểm tra xem lựa chọn có khớp với đáp án đúng không (bao gồm cả ký tự A/B/C)
+            const isCorrect = (selectedOption === currentQuestion.correctAnswer);
+            
+            document.querySelectorAll('.option-card').forEach(card => {
+                const answer = card.getAttribute('data-answer');
+                
+                if (answer === currentQuestion.correctAnswer) {
+                    // Highlight đáp án đúng
+                    card.classList.add('correct');
+                    card.classList.remove('selected');
+                } else if (answer === selectedOption && !isCorrect) {
+                    // Highlight đáp án sai người dùng chọn
+                    card.classList.add('incorrect');
+                }
+            });
+
+            if (isCorrect) {
+                score++;
+                scoreDisplay.textContent = score;
+                feedbackDisplay.textContent = '✨ Chính xác! Tuyệt vời! ✨';
+                feedbackDisplay.className = 'text-center font-extrabold text-xl h-10 flex items-center justify-center text-green-600';
+                
+                // Tự động chuyển câu hỏi sau 2.5 giây
+                setTimeout(nextQuestion, 2500);
+            } else {
+                feedbackDisplay.textContent = '❌ Sai rồi. Đáp án đúng là ' + currentQuestion.correctAnswer.split('.')[0] + '. ❌';
+                feedbackDisplay.className = 'text-center font-extrabold text-xl h-10 flex items-center justify-center text-red-600';
+                // Không cho phép kiểm tra lại, chuyển sang câu hỏi tiếp theo để duy trì nhịp độ trắc nghiệm
+                setTimeout(nextQuestion, 3000); 
+            }
+        }
+        
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function endGame() {
+            finalScoreDisplay.textContent = score;
+            endGameModal.style.display = 'flex';
+        }
+
+        // --- EVENT LISTENERS ---
+        listenBtn.addEventListener('click', () => {
+            const currentQuestion = listeningQuizData[currentQuestionIndex];
+            speakQuestionAndCorrectAnswer(currentQuestion.audioScript, currentQuestion.correctAnswer);
+        });
+        checkBtn.addEventListener('click', checkAnswer);
+
+        // Khởi động trò chơi
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
